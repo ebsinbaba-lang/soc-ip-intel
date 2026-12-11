@@ -1,1 +1,73 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>IP Recon UK | SOC Geolocation &amp; Threat Intelligence</title>
+  <link rel="stylesheet" href="https://unpkg.com" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="container">
+      <h1>🌐 IP Recon UK</h1>
+      <p>SOC Analyst IP Geolocation, ASN Enrichment &amp; Threat Intelligence Triage</p>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- Single IP Enrichment & Map -->
+    <section class="card">
+      <h2>1. Single IP Deep Enrichment</h2>
+      <div class="search-row">
+        <input type="text" id="ipInput" placeholder="Enter IPv4 or IPv6 address (e.g. 8.8.8.8 or 185.220.101.45)" />
+        <button id="lookupBtn" class="btn-primary">Enrich IP</button>
+        <button id="myIpBtn" class="btn-secondary">Check My IP</button>
+      </div>
+
+      <div id="singleResults" class="results hidden">
+        <div class="metrics-grid">
+          <div class="metric-box">
+            <span class="label">Location</span>
+            <strong id="geoLocation">-</strong>
+          </div>
+          <div class="metric-box">
+            <span class="label">Coordinates &amp; Timezone</span>
+            <strong id="geoCoords">-</strong>
+          </div>
+          <div class="metric-box">
+            <span class="label">ASN &amp; Organisation</span>
+            <strong id="geoAsn">-</strong>
+          </div>
+          <div class="metric-box">
+            <span class="label">Network Type / Risk</span>
+            <strong id="geoRisk">-</strong>
+          </div>
+        </div>
+
+        <div id="map"></div>
+
+        <div class="pivot-bar">
+          <span>External Threat Intel Pivots:</span>
+          <a id="pivotAbuse" target="_blank" rel="noopener">AbuseIPDB ↗</a>
+          <a id="pivotVt" target="_blank" rel="noopener">VirusTotal ↗</a>
+          <a id="pivotShodan" target="_blank" rel="noopener">Shodan ↗</a>
+        </div>
+      </div>
+    </section>
+
+    <!-- Bulk Log IP Triage -->
+    <section class="card">
+      <h2>2. Bulk SIEM / Firewall IP Triage (Up to 10 IPs)</h2>
+      <label for="bulkInput">Paste IPs (one per line, comma-separated, or raw log snippet)</label>
+      <textarea id="bulkInput" rows="4" placeholder="1.1.1.1&#10;45.33.32.156&#10;185.220.101.1"></textarea>
+      <button id="bulkBtn" class="btn-primary">Run Bulk Triage</button>
+      <div id="bulkResults" class="results hidden"></div>
+    </section>
+  </main>
+
+  <script src="https://unpkg.com"></script>
+  <script src="app.js"></script>
+</body>
+</html>
 
