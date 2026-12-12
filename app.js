@@ -16,6 +16,7 @@ function classifyNetwork(data) {
 }
 
 function updateMap(lat, lon, popupText) {
+  if (typeof L === "undefined") return;
   if (!map) {
     map = L.map("map").setView([lat, lon], 10);
     L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
@@ -27,7 +28,76 @@ function updateMap(lat, lon, popupText) {
     marker.setLatLng([lat, lon]);
   }
   marker.bindPopup(popupText).openPopup();
-  setTimeout(() => map.invalidateSize(), 150);
+  setTimeout(() => map.invalidateSize(), 200);
+}
+
+// Re-render Leaflet tiles cleanly when Section 1 dropdown toggles open
+document.getElementById("singleSection")?.addEventListener("toggle", (e) => {
+  if (e.target.open && map) {
+    setTimeout(() => map.invalidateSize(), 200);
+  }
+});
+
+// Download + Share Report Buttons Helper
+function attachReportActions(containerId, filename, title) {
+  const container = document.getElementById(containerId);
+  if (!container) return;
+
+  container.querySelector(".report-actions-row")?.remove();
+
+  const row = document.createElement("div");
+  row.className = "report-actions-row";
+
+  const dlBtn = document.createElement("button");
+  dlBtn.type = "button";
+  dlBtn.className = "btn-secondary";
+  dlBtn.textContent = "⬇ Download Report (.txt)";
+
+  const shareBtn = document.createElement("button");
+  shareBtn.type = "button";
+  shareBtn.className = "btn-secondary";
+  shareBtn.textContent = "📤 Share Triage Report";
+
+  const buildReportText = () => {
+    const clone = container.cloneNode(true);
+    clone.querySelector(".report-actions-row")?.remove();
+    clone.querySelector("#map")?.remove();
+    return [
+      `🌐 IP Recon UK — ${title}`,
+      `Generated (UTC): ${new Date().toUTCString()}`,
+      `--------------------------------------------------`,
+      clone.innerText.trim(),
+      `\nEnriched via IP Recon UK (${window.location.origin})`
+    ].join("\n");
+  };
+
+  dlBtn.addEventListener("click", () => {
+    const blob = new Blob([buildReportText()], { type: "text/plain;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = filename;
+    a.click();
+    URL.revokeObjectURL(url);
+  });
+
+  shareBtn.addEventListener("click", async () => {
+    const text = buildReportText();
+    if (navigator.share) {
+      try {
+        await navigator.share({ title: `IP Recon UK — ${title}`, text });
+      } catch {}
+    } else if (navigator.clipboard) {
+      await navigator.clipboard.writeText(text);
+      const orig = shareBtn.textContent;
+      shareBtn.textContent = "✅ Copied to Clipboard!";
+      setTimeout(() => { shareBtn.textContent = orig; }, 2500);
+    }
+  });
+
+  row.appendChild(dlBtn);
+  row.appendChild(shareBtn);
+  container.appendChild(row);
 }
 
 async function runSingleLookup(ipQuery) {
@@ -62,6 +132,8 @@ async function runSingleLookup(ipQuery) {
     document.getElementById("pivotAbuse").href = `https://abuseipdb.com{encodedIp}`;
     document.getElementById("pivotVt").href = `https://virustotal.com{encodedIp}`;
     document.getElementById("pivotShodan").href = `https://shodan.io{encodedIp}`;
+
+    attachReportActions("singleResults", `ip-recon-${data.ip}.txt`, `Single IP Enrichment (${data.ip})`);
   } catch {
     document.getElementById("geoLocation").textContent = "Network error while querying API";
   }
@@ -111,5 +183,41 @@ document.getElementById("bulkBtn").addEventListener("click", async () => {
       <tbody>${rows}</tbody>
     </table>
   `;
+
+  attachReportActions("bulkResults", "ip-recon-bulk-triage.txt", "Bulk SIEM IP Triage");
 });
 
+// PWA Service Worker & Install Button
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("/sw.js").catch(() => {});
+  });
+}
+
+let deferredPrompt = null;
+const installBtn = document.getElementById("installAppBtn");
+
+if (window.matchMedia("(display-mode: standalone)").matches || window.navigator.standalone) {
+  installBtn?.classList.add("hidden");
+}
+
+window.addEventListener("beforeinstallprompt", (e) => {
+  e.preventDefault();
+  deferredPrompt = e;
+  installBtn?.classList.remove("hidden");
+});
+
+installBtn?.addEventListener("click", async () => {
+  if (!deferredPrompt) return;
+  deferredPrompt.prompt();
+  const { outcome } = await deferredPrompt.userChoice;
+  if (outcome === "accepted") {
+    installBtn.classList.add("hidden");
+  }
+  deferredPrompt = null;
+});
+
+window.addEventListener("appinstalled", () => {
+  installBtn?.classList.add("hidden");
+  deferredPrompt = null;
+});
