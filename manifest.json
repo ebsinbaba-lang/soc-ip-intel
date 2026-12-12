@@ -1,1 +1,22 @@
+{
+  "name": "IP Recon UK — SOC IP Geolocation & Threat Intel",
+  "short_name": "IP Recon UK",
+  "description": "SOC Analyst IP Geolocation, ASN Enrichment & Bulk SIEM Triage",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#0b1120",
+  "theme_color": "#0b1120",
+  "icons": [
+    {
+      "src": "/icon-512.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}
 
